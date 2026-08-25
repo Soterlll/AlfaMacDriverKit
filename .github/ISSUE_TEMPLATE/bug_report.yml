@@ -1,0 +1,85 @@
+name: Bug report
+description: Report a reproducible AlfaMacDriver defect.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include credentials, private captures, signing assets, serial
+        numbers, hardware UUIDs, or absolute home-directory paths.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Network scanner application
+        - CLI
+        - DriverKit extension
+        - Firmware initialization
+        - Radio or monitor mode
+        - Wi-Fi association or data path
+        - Bluetooth discovery or pairing
+        - Bluetooth mouse or keyboard
+        - Bluetooth audio
+        - Capture
+        - Authorized injection
+        - Tool integration
+        - Build or documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Use a generic machine description and omit private identifiers.
+      placeholder: |
+        macOS version:
+        Xcode version:
+        Architecture:
+        Adapter VID/PID:
+        AlfaMacDriver version:
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Provide the smallest authorized reproduction.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized diagnostics
+      description: Remove credentials, identifiers, private frames, and local paths.
+      render: text
+
+  - type: checkboxes
+    id: authorization
+    attributes:
+      label: Safety confirmation
+      options:
+        - label: Testing occurred on hardware and networks I own or am explicitly authorized to test.
+          required: true
+        - label: I removed credentials, private captures, signing material, and device identifiers.
+          required: true

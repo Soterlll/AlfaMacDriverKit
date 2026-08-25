@@ -1,0 +1,73 @@
+#ifndef AlfaUsbDriver_h
+#define AlfaUsbDriver_h
+
+#include <Availability.h>
+#include <DriverKit/IODataQueueDispatchSource.iig>
+#include <DriverKit/IOTimerDispatchSource.iig>
+#include <NetworkingDriverKit/IOUserNetworkEthernet.iig>
+#include <NetworkingDriverKit/IOUserNetworkRxCompletionQueue.iig>
+#include <NetworkingDriverKit/IOUserNetworkTxCompletionQueue.iig>
+#include <USBDriverKit/IOUSBHostPipe.iig>
+
+class DriverKitRxEngine;
+class DriverKitStationNetworkInterface;
+class IOUserClient;
+
+struct AlfaUsbDriver_IVars {
+    DriverKitRxEngine* rxEngine;
+    void* firmwareGraph;
+    void* firmwareStagingService;
+    void* firmwareControl;
+    void* radioControl;
+    void* captureControl;
+    void* injectionControl;
+    void* stationControl;
+    void* stationConnectionControl;
+    void* dataPacketSink;
+    void* diagnosticGraph;
+    void* diagnosticRuntime;
+    DriverKitStationNetworkInterface* networkInterface;
+};
+
+class AlfaUsbDriver : public IOUserNetworkEthernet {
+public:
+    virtual kern_return_t Start(IOService* provider) override;
+    virtual kern_return_t Stop(IOService* provider) override;
+    virtual kern_return_t NewUserClient(uint32_t type, IOUserClient** userClient) override;
+    virtual void CompletePrimaryIn(
+        OSAction* action,
+        IOReturn status,
+        uint32_t actualByteCount,
+        uint64_t completionTimestamp)
+        TYPE(IOUSBHostPipe::CompleteAsyncIO)
+        QUEUENAME(RxCompletionQueue);
+    virtual void CompleteDataOut(
+        OSAction* action,
+        IOReturn status,
+        uint32_t actualByteCount,
+        uint64_t completionTimestamp)
+        TYPE(IOUSBHostPipe::CompleteAsyncIO)
+        QUEUENAME(TxCompletionQueue);
+    virtual void StationTimerOccurred(
+        OSAction* action,
+        uint64_t time)
+        TYPE(IOTimerDispatchSource::TimerOccurred);
+    virtual void StationReorderTimerOccurred(
+        OSAction* action,
+        uint64_t time)
+        TYPE(IOTimerDispatchSource::TimerOccurred);
+    virtual void NetworkTxAvailable(
+        OSAction* action)
+        TYPE(IODataQueueDispatchSource::DataAvailable);
+    virtual IOReturn setInterfaceEnable(bool enable) override;
+    virtual IOReturn getHardwareAddress(ether_addr_t* address) override;
+    virtual IOReturn setHardwareAddress(ether_addr_t* address) override;
+    virtual uint32_t getMaxTransferUnit() override;
+    virtual uint32_t getHardwareAssists() override;
+    virtual const char* getBSDNamePrefix() override;
+    virtual int32_t getBSDUnitNumber() override;
+    virtual MediaWord getInitialMedia() override;
+    virtual uint16_t getTxDataOffset() override;
+};
+
+#endif

@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use AlfaMacDriver in research, please cite this software."
+title: "AlfaMacDriver"
+type: software
+authors:
+  - family-names: "Kanan"
+    given-names: "Mohallab"
+version: "0.7.0"
+date-released: "2026-08-25"
+license: MIT
+repository-code: "https://github.com/Mohallab-Kanan/AlfaMacDriverKit"
+url: "https://github.com/Mohallab-Kanan/AlfaMacDriverKit"
+abstract: >-
+  An experimental macOS DriverKit implementation for MediaTek MT7921AU and
+  MT7961 USB Wi-Fi and Bluetooth hardware.
+keywords:
+  - DriverKit
+  - USBDriverKit
+  - NetworkingDriverKit
+  - MT7921AU
+  - MT7961
+  - Wi-Fi
+  - Bluetooth
+  - macOS

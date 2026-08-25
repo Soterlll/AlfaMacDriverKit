@@ -1,0 +1,38 @@
+#ifndef AlfaEthernetProbe_h
+#define AlfaEthernetProbe_h
+
+#include <Availability.h>
+#include <DriverKit/IODataQueueDispatchSource.iig>
+#include <NetworkingDriverKit/IOUserNetworkEthernet.iig>
+#include <NetworkingDriverKit/IOUserNetworkRxCompletionQueue.iig>
+#include <NetworkingDriverKit/IOUserNetworkTxCompletionQueue.iig>
+
+struct AlfaEthernetProbe_IVars {
+    IOUserNetworkPacketBufferPool* packetPool;
+    IOUserNetworkTxSubmissionQueue* txSubmissionQueue;
+    IOUserNetworkTxCompletionQueue* txCompletionQueue;
+    IOUserNetworkRxSubmissionQueue* rxSubmissionQueue;
+    IOUserNetworkRxCompletionQueue* rxCompletionQueue;
+    IODispatchQueue* dispatchQueue;
+    OSAction* txPacketAction;
+    void* lifecycle;
+};
+
+class AlfaEthernetProbe : public IOUserNetworkEthernet {
+public:
+    virtual bool start(IOService* provider) override;
+    virtual void stop(IOService* provider) override;
+    virtual IOReturn setPowerState(unsigned long powerState, IOService* device) override;
+    virtual IOReturn setInterfaceEnable(bool enable) override;
+    virtual IOReturn getHardwareAddress(ether_addr_t* address) override;
+    virtual IOReturn setHardwareAddress(ether_addr_t* address) override;
+    virtual uint32_t getMaxTransferUnit() override;
+    virtual const char* getBSDNamePrefix() override;
+    virtual int32_t getBSDUnitNumber() override;
+    virtual MediaWord getInitialMedia() override;
+    virtual uint16_t getTxDataOffset() override;
+    virtual void TxPacketAvailable(
+        OSAction* action) TYPE(IODataQueueDispatchSource::DataAvailable);
+};
+
+#endif

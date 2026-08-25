@@ -1,0 +1,45 @@
+#ifndef AlfaBluetoothDriver_h
+#define AlfaBluetoothDriver_h
+
+#include <Availability.h>
+#include <DriverKit/IOService.iig>
+#include <DriverKit/IOTimerDispatchSource.iig>
+#include <USBDriverKit/IOUSBHostPipe.iig>
+
+class IOUserClient;
+
+struct AlfaBluetoothDriver_IVars {
+    void* usbIo;
+    void* transport;
+    void* timing;
+    void* initializer;
+    void* stagingService;
+    void* control;
+    void* hciIo;
+    uint32_t deviceIdentifier;
+    uint32_t firmwareVersion;
+    uint32_t firmwareFlavor;
+    uint8_t eventInEndpoint;
+    uint8_t aclInEndpoint;
+    uint8_t aclOutEndpoint;
+};
+
+class AlfaBluetoothDriver : public IOService {
+public:
+    virtual kern_return_t Start(IOService* provider) override;
+    virtual kern_return_t Stop(IOService* provider) override;
+    virtual kern_return_t NewUserClient(uint32_t type, IOUserClient** userClient) override;
+    virtual void BluetoothEventReadTimerOccurred(
+        OSAction* action,
+        uint64_t time)
+        TYPE(IOTimerDispatchSource::TimerOccurred);
+    virtual void CompleteBluetoothAclOut(
+        OSAction* action,
+        IOReturn status,
+        uint32_t actualByteCount,
+        uint64_t completionTimestamp)
+        TYPE(IOUSBHostPipe::CompleteAsyncIO)
+        QUEUENAME(BluetoothAclOutCompletionQueue);
+};
+
+#endif

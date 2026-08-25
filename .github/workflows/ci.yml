@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portable-tests:
+    name: Portable tests and sanitizers
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Report toolchain
+        run: |
+          xcodebuild -version
+          xcrun swiftc --version
+          xcrun clang++ --version
+
+      - name: Check Swift formatting
+        run: xcrun swift-format lint --strict --recursive --parallel App Tests Tools
+
+      - name: Run portable test suite
+        run: make test
+
+      - name: Run sanitizers
+        run: |
+          make sanitize
+          make thread-sanitize
+
+      - name: Verify public tree
+        run: make verify-public-tree
+
+      - name: Fetch verified MediaTek firmware for the build
+        run: |
+          mkdir -p LocalFirmware
+
+          curl --fail --location --proto '=https' --tlsv1.2 \
+            'https://gitlab.com/kernel-firmware/linux-firmware/-/raw/20260622/mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin' \
+            --output LocalFirmware/WIFI_MT7961_patch_mcu_1_2_hdr.bin
+          curl --fail --location --proto '=https' --tlsv1.2 \
+            'https://gitlab.com/kernel-firmware/linux-firmware/-/raw/20260622/mediatek/WIFI_RAM_CODE_MT7961_1.bin' \
+            --output LocalFirmware/WIFI_RAM_CODE_MT7961_1.bin
+          curl --fail --location --proto '=https' --tlsv1.2 \
+            'https://gitlab.com/kernel-firmware/linux-firmware/-/raw/20260622/mediatek/BT_RAM_CODE_MT7961_1_2_hdr.bin' \
+            --output LocalFirmware/BT_RAM_CODE_MT7961_1_2_hdr.bin
+
+          cd LocalFirmware
+          shasum -a 256 -c <<'SHA256'
+          a276c06c2b772adb50b86639d33c82824ff4c21d617feb78caea74c040b873f6  WIFI_MT7961_patch_mcu_1_2_hdr.bin
+          b94217a951518a9c14095765f367bc5dd7698f2dc033941d6f18fc2ebd6a2ab9  WIFI_RAM_CODE_MT7961_1.bin
+          7a440a0f7404c73a2f03d8cc0475ac9f7fdc931b494dce37705e7d578153dbae  BT_RAM_CODE_MT7961_1_2_hdr.bin
+          SHA256
+
+      - name: Run Xcode static analyzer
+        run: |
+          xcodebuild -quiet \
+            -project AlfaMacDriver.xcodeproj \
+            -scheme AlfaMacDriver \
+            -configuration Debug \
+            -derivedDataPath build/ci-analyze-derived-data \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            ONLY_ACTIVE_ARCH=YES \
+            clean analyze
+
+      - name: Build unsigned Release application
+        run: |
+          xcodebuild \
+            -project AlfaMacDriver.xcodeproj \
+            -scheme AlfaMacDriver \
+            -configuration Release \
+            -derivedDataPath build/ci-derived-data \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            ONLY_ACTIVE_ARCH=NO \
+            clean build
