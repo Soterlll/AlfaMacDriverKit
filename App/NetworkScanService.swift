@@ -9,9 +9,15 @@ struct AlfaRegulatoryProfile: Equatable, Sendable {
 }
 
 enum AlfaRegulatoryProfileProvider {
-  private static let fallbackChannels = (Array(1...11) + [36, 40, 44, 48]).map {
-    AlfaRadioChannel(number: UInt16($0), band: $0 > 14 ? .band5GHz : .band2GHz)
-  }
+    private static let fallbackChannels: [AlfaRadioChannel] =
+    (Array(1...13) + [
+      36, 40, 44, 48, 52, 56, 60, 64,
+      100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140,
+      149, 153, 157, 161, 165,
+    ])
+    .map { (number: Int) -> AlfaRadioChannel in
+      AlfaRadioChannel(number: UInt16(number), band: number > 14 ? .band5GHz : .band2GHz)
+    }
 
   static func current() -> AlfaRegulatoryProfile {
     guard let interface = CWWiFiClient.shared().interface(),
