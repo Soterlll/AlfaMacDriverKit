@@ -23,7 +23,8 @@ private let rsnInformation = data(
 private func message1(
   replayCounter: UInt64 = 1,
   authenticatorNonce: Data = authenticatorNonce,
-  keyLength: UInt16 = 16
+  keyLength: UInt16 = 16,
+  keyData: Data = Data()
 ) throws -> Data {
   try WPA2EAPOLKeyFrame(
     keyInformation: WPA2EAPOLKeyInformation(rawValue: 2).union([
@@ -31,7 +32,8 @@ private func message1(
     ]),
     keyLength: keyLength,
     replayCounter: replayCounter,
-    nonce: authenticatorNonce
+    nonce: authenticatorNonce,
+    keyData: keyData
   ).encoded()
 }
 
@@ -382,7 +384,22 @@ private func testReplayAndMICFailClosed() throws {
   }
   assert(micHandshake.state == .failed)
 }
-
+private func testMessage1AcceptsPmkid() throws {
+  let pmk = try WPA2Crypto.derivePMK(
+    passphrase: Data("correct horse battery staple".utf8),
+    ssid: Data("TestNetwork".utf8)
+  )
+  var handshake = try WPA2FourWayHandshake(
+    pmk: pmk,
+    authenticatorAddress: authenticatorAddress,
+    stationAddress: stationAddress,
+    stationNonce: stationNonce,
+    rsnInformationElement: rsnInformation
+  )
+  let pmkid = data(hex: "dd14000fac04" + String(repeating: "ab", count: 16))
+  _ = try handshake.receive(message1(keyData: pmkid))
+  assert(handshake.state == .awaitingMessage3)
+}
 private func testHandshakeRejectsInvalidKeyInformation() throws {
   let pmk = try WPA2Crypto.derivePMK(
     passphrase: Data("correct horse battery staple".utf8),
@@ -647,6 +664,7 @@ private enum WPA2PersonalSecurityTests {
     try testNewerMessage1RestartsHandshake()
     try testReplayAndMICFailClosed()
     try testHandshakeRejectsInvalidKeyInformation()
+    try testMessage1AcceptsPmkid()
     try testMessage3ValidatesRsnInformation()
     try testTransitionNetworkUsesAuthenticatorRsnForMessage3()
     try testGroupKeyHandshake()
