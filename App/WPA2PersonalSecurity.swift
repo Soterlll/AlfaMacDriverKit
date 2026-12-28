@@ -743,7 +743,7 @@ struct WPA2FourWayHandshake: Sendable {
       ]).isEmpty,
       !frame.keyInformation.hasNonzeroPairwiseKeyIndex,
       frame.keyLength == 16,
-      frame.keyData.isEmpty,
+      frame.keyData.isEmpty || Self.isPMKIDKeyData(frame.keyData),
       frame.nonce.contains(where: { $0 != 0 })
     else {
       throw WPA2SecurityError.invalidKeyInformation
@@ -794,7 +794,10 @@ struct WPA2FourWayHandshake: Sendable {
       installedKeys: nil
     )
   }
-
+    // Message 1 may carry a PMKID KDE (00-0F-AC:4).
+  private static func isPMKIDKeyData(_ keyData: Data) -> Bool {
+    keyData.count == 22 && keyData.starts(with: [0xdd, 0x14, 0x00, 0x0f, 0xac, 0x04])
+  }
   private static func isMessage1(
     _ frame: WPA2EAPOLKeyFrame
   ) -> Bool {
@@ -805,7 +808,7 @@ struct WPA2FourWayHandshake: Sendable {
       && !frame.keyInformation.hasNonzeroPairwiseKeyIndex
       && frame.keyLength == 16
   }
-
+  
   private mutating func receiveMessage3(
     _ frame: WPA2EAPOLKeyFrame
   ) throws -> WPA2HandshakeOutput {
