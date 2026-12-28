@@ -771,7 +771,7 @@ bool StationConnectionControl::resolveTarget(
                       .activeProbeRequired = selection.activeProbeRequired,
                       .qosEnabled = network.qosEnabled,
                       .htSupported = network.htSupported,
-                      .vhtSupported = network.vhtSupported,
+                      .vhtSupported = network.vhtSupported && network.channel.band == RadioBand::band5GHz,
                       .heSupported = network.heSupported,
                   },
               .retryLimits =
@@ -807,7 +807,7 @@ bool StationConnectionControl::resolveTarget(
               .heBssColor = network.heBssColor,
               .heBssColorEnabled = network.heBssColorEnabled,
               .htSupported = network.htSupported,
-              .vhtSupported = network.vhtSupported,
+              .vhtSupported = network.vhtSupported && network.channel.band == RadioBand::band5GHz,
               .heSupported = network.heSupported,
           },
   };
