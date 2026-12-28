@@ -9,8 +9,8 @@ struct AlfaRegulatoryProfile: Equatable, Sendable {
 }
 
 enum AlfaRegulatoryProfileProvider {
-  private static let fallbackChannels = (1...11).map {
-    AlfaRadioChannel(number: UInt16($0), band: .band2GHz)
+  private static let fallbackChannels = (Array(1...11) + [36, 40, 44, 48]).map {
+    AlfaRadioChannel(number: UInt16($0), band: $0 > 14 ? .band5GHz : .band2GHz)
   }
 
   static func current() -> AlfaRegulatoryProfile {
