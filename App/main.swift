@@ -9,6 +9,7 @@ if AlfaWlanCLI.recognizes(CommandLine.arguments) {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private let model = AlfaApplicationModel()
   private var window: NSWindow?
+  private var statusItem: NSStatusItem?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     let window = NSWindow(
@@ -30,15 +31,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     window.setContentSize(NSSize(width: 1_180, height: 760))
     window.center()
     window.delegate = self
+    window.isReleasedWhenClosed = false
+    installStatusItem()
     self.window = window
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
     model.startNetworkDiscovery()
+    model.startAutoConnect()
     model.bluetooth.refreshStatus()
   }
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-    true
+    false
+  }
+
+  func applicationShouldHandleReopen(
+    _ sender: NSApplication,
+    hasVisibleWindows flag: Bool
+  ) -> Bool {
+    showWindow()
+    return true
+  }
+
+  private func installStatusItem() {
+    let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    item.button?.image = NSImage(
+      systemSymbolName: "wifi",
+      accessibilityDescription: "AlfaMacDriver"
+    )
+    let menu = NSMenu()
+    let open = NSMenuItem(
+      title: "Open AlfaMacDriver", action: #selector(showWindow), keyEquivalent: "")
+    open.target = self
+    menu.addItem(open)
+    let disconnect = NSMenuItem(
+      title: "Disconnect", action: #selector(disconnect), keyEquivalent: "")
+    disconnect.target = self
+    menu.addItem(disconnect)
+    menu.addItem(.separator())
+    let quit = NSMenuItem(
+      title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    quit.target = NSApp
+    menu.addItem(quit)
+    item.menu = menu
+    statusItem = item
+  }
+
+  @objc private func showWindow() {
+    NSApp.setActivationPolicy(.regular)
+    window?.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+  }
+
+  @objc private func disconnect() {
+    model.disconnectNetwork()
   }
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -46,7 +92,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {
-    model.canTerminateApplication()
+    // Closing the window keeps the app running in the menu bar.
+    sender.orderOut(nil)
+    NSApp.setActivationPolicy(.accessory)
+    return false
   }
 }
 
