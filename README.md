@@ -8,9 +8,8 @@
 
 ### Intel / OpenCore setup (lowers macOS security, use at your own risk)
 
-- `csr-active-config`: `FF0F0000`
-- `boot-args`: `amfi_get_out_of_my_way=1 dk=0x8001`
-- List both under `NVRAM > Delete` as well as `NVRAM > Add`
+- `csr-active-config`: `01000000`
+- `boot-args`: `dk=0x8001`
 - Before first launch: `xattr -cr /Applications/AlfaMacDriver.app`
 
 ### Known issues
