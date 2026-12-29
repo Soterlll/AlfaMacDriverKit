@@ -61,6 +61,8 @@ final class AlfaApplicationModel: NSObject, ObservableObject,
   private var scanTask: Task<Void, Never>?
   private var connectionTask: Task<Void, Never>?
   private var connectionMonitorTask: Task<Void, Never>?
+  private var autoConnectTask: Task<Void, Never>?
+  private static let recentNetworksKey = "AlfaRecentNetworks"
   private var pendingExtensionOperation: PendingExtensionOperation?
   private static let connectionDiagnosticCapacity = 256
 
@@ -361,6 +363,9 @@ final class AlfaApplicationModel: NSObject, ObservableObject,
           connectionMessage =
             "Connected securely. macOS now uses the AlfaMacDriver Ethernet interface for network traffic."
         }
+        if shouldRememberCredential {
+          rememberNetwork(network)
+        }
         extensionStatus = AlfaStatusMessage(
           title: "Connected",
           detail: "\(network.ssid) is active through the managed station interface.",
@@ -385,6 +390,7 @@ final class AlfaApplicationModel: NSObject, ObservableObject,
   }
 
   func disconnectNetwork() {
+    autoConnectTask?.cancel()
     connectionMonitorTask?.cancel()
     connectionMonitorTask = nil
     connectionTask?.cancel()
@@ -635,6 +641,7 @@ final class AlfaApplicationModel: NSObject, ObservableObject,
             tone: status.connectionState == .idle ? .warning : .negative
           )
           connectionMonitorTask = nil
+          startAutoConnect()
           return
         } catch is CancellationError {
           return
@@ -698,5 +705,82 @@ final class AlfaApplicationModel: NSObject, ObservableObject,
     return error.localizedDescription.isEmpty
       ? String(describing: error)
       : error.localizedDescription
+  }
+}
+
+extension AlfaApplicationModel {
+  // Tries the most recently used networks that have a saved password.
+  func startAutoConnect(attempts: Int = 12) {
+    autoConnectTask?.cancel()
+    autoConnectTask = Task { [weak self] in
+      for _ in 0..<attempts {
+        try? await Task.sleep(for: .seconds(5))
+        guard let self, !Task.isCancelled, connectionState != .connected else {
+          return
+        }
+        await autoConnectOnce()
+      }
+    }
+  }
+
+  private func rememberNetwork(_ network: AlfaNetworkDisplayItem) {
+    var recent = UserDefaults.standard.stringArray(forKey: Self.recentNetworksKey) ?? []
+    recent.removeAll { $0.hasSuffix("\n" + network.ssid) }
+    recent.insert(network.id + "\n" + network.ssid, at: 0)
+    UserDefaults.standard.set(Array(recent.prefix(10)), forKey: Self.recentNetworksKey)
+  }
+
+  private func autoConnectOnce() async {
+    let recent = UserDefaults.standard.stringArray(forKey: Self.recentNetworksKey) ?? []
+    guard !recent.isEmpty, !isScanning, connectionTask == nil,
+      !isConnectionSheetPresented
+    else {
+      return
+    }
+    if connectionState == .recoveryRequired {
+      try? managedConnectionService.disconnect()
+      connectionState = .idle
+    }
+    refreshNetworks()
+    while isScanning {
+      try? await Task.sleep(for: .milliseconds(500))
+      if Task.isCancelled { return }
+    }
+    guard !Task.isCancelled, connectionTask == nil, !isConnectionSheetPresented,
+      connectionState == .idle
+    else {
+      return
+    }
+
+    for entry in recent {
+      let parts = entry.split(
+        separator: "\n", maxSplits: 1, omittingEmptySubsequences: false
+      ).map(String.init)
+      guard parts.count == 2,
+        let network = networks.first(where: { $0.id == parts[0] })
+          ?? networks.first(where: { $0.ssid == parts[1] }),
+        network.supportsWPA2Personal, network.isManagedStationChannel,
+        let stored = try? credentialStore.load(networkIdentifier: parts[0]),
+        let password = String(data: stored, encoding: .utf8)
+      else {
+        continue
+      }
+      let capabilities = try? AlfaStationClient(
+        transport: IOKitFirmwareControlTransport()
+      ).capabilities()
+      guard capabilities?.supportsManagedConnection == true else {
+        return
+      }
+      selectedNetworkID = network.id
+      connectionPassword = password
+      rememberConnectionCredential = true
+      isManagedConnectionAvailable = true
+      submitConnection()
+      while connectionTask != nil {
+        try? await Task.sleep(for: .milliseconds(500))
+        if Task.isCancelled { return }
+      }
+      return
+    }
   }
 }
