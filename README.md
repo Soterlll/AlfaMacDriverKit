@@ -1,3 +1,23 @@
+## Fork changes
+
+- Fixed WPA2 connection to routers that send a PMKID
+- Fixed connection to 2.4 GHz networks that advertise VHT
+- Added 5 GHz and more fallback channels (follow your country's rules)
+- Menu bar mode and auto-reconnect
+- Tested on an Intel hackintosh (Dell Latitude 7490), Tahoe and Sequoia
+
+### Intel / OpenCore setup (lowers macOS security, use at your own risk)
+
+- `csr-active-config`: `FF0F0000`
+- `boot-args`: `amfi_get_out_of_my_way=1 dk=0x8001`
+- List both under `NVRAM > Delete` as well as `NVRAM > Add`
+- Before first launch: `xattr -cr /Applications/AlfaMacDriver.app`
+
+### Known issues
+
+- Very slow on 2.4 GHz at 40 MHz; set the router to 20 MHz
+- Open (password-free) networks are not supported
+
 # AlfaMacDriver
 
 [![CI](https://github.com/Mohallab-Kanan/AlfaMacDriverKit/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohallab-Kanan/AlfaMacDriverKit/actions/workflows/ci.yml)
